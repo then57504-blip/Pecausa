@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2e9">
+  <title>Néstor — IKO OSINT y seguridad</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f2e9;
+      --surface: #fff;
+      --text: #171717;
+      --muted: #55524c;
+      --border: #d3cebf;
+      --blue: #176b87;
+      --blue-dark: #0e4b60;
+      --red: #a51d35;
+      --amber: #865500;
+      --green: #17643b;
+      --scroll: #fff3cc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(100% - 24px, 900px);
+      margin: auto;
+      padding: 20px 0 42px;
+    }
+
+    h1 { margin: 0 0 4px; font-size: clamp(1.8rem, 5vw, 2.4rem); }
+    h2 { margin: 0 0 12px; font-size: 1.15rem; }
+    p { margin: 8px 0; }
+    .muted, .small { color: var(--muted); }
+    .small { font-size: .92rem; }
+
+    .card {
+      margin: 14px 0;
+      padding: 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: 0 2px 8px rgb(25 20 10 / 5%);
+    }
+
+    label { display: block; margin: 12px 0 6px; font-weight: 650; }
+
+    input, textarea {
+      display: block;
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #8b877e;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+    }
+
+    textarea { min-height: 130px; resize: vertical; }
+
+    input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      flex: 0 0 auto;
+      margin: 2px 0 0;
+      accent-color: var(--blue);
+    }
+
+    button {
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 1px solid var(--blue);
+      border-radius: 9px;
+      background: var(--blue);
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+
+    button.secondary {
+      background: #fff;
+      color: var(--blue-dark);
+    }
+
+    button.secondary:hover { background: #eaf4f7; }
+
+    button:disabled { opacity: .55; cursor: not-allowed; }
+
+    :focus-visible { outline: 3px solid #c24e00; outline-offset: 3px; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+    .actions > * { flex: 1 1 180px; }
+
+    .result {
+      min-height: 1.4em;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .consent {
+      display: flex;
+      gap: 9px;
+      align-items: flex-start;
+      font-weight: 400;
+    }
+
+    .iko {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      gap: 14px;
+      align-items: center;
+      margin: 16px 0;
+    }
+
+    .dragon { width: 72px; height: 72px; image-rendering: pixelated; }
+
+    .bubble {
+      padding: 14px 16px;
+      border: 2px solid #b89a5a;
+      border-radius: 12px;
+      background: var(--scroll);
+      color: #17130b;
+      box-shadow: 0 3px 0 #d9c58f;
+    }
+
+    .bubble p { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    .meter {
+      height: 12px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #ddd7c8;
+    }
+
+    .meter > span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: var(--green);
+    }
+
+    .history-entry {
+      margin: 10px 0;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    .preview {
+      display: block;
+      max-width: 100%;
+      max-height: 320px;
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 520px) {
+      main { width: min(100% - 18px, 900px); padding-top: 12px; }
+      .card { padding: 14px; }
+      .iko { grid-template-columns: 55px 1fr; gap: 9px; }
+      .dragon { width: 52px; height: 52px; }
+      .actions { flex-direction: column; }
+      .actions > * { width: 100%; }
+    }
+  </style>
+</head>
+
+<body>
+<main>
+  <header>
+    <h1>Néstor</h1>
+    <p class="muted">Herramientas locales de revisión y seguridad digital.</p>
+  </header>
+
+  <section class="iko" aria-label="Asistente IKO">
+    <svg class="dragon" viewBox="0 0 16 16" role="img" aria-label="IKO, dragón pixelado rojo">
+      <rect x="5" y="1" width="6" height="2" fill="#b91c1c"/>
+      <rect x="3" y="3" width="10" height="2" fill="#dc2626"/>
+      <rect x="2" y="5" width="12" height="6" fill="#ef4444"/>
+      <rect x="0" y="6" width="3" height="2" fill="#b91c1c"/>
+      <rect x="12" y="4" width="3" height="2" fill="#b91c1c"/>
+      <rect x="13" y="2" width="2" height="2" fill="#dc2626"/>
+      <rect x="4" y="6" width="2" height="2" fill="#fff"/>
+      <rect x="9" y="6" width="2" height="2" fill="#fff"/>
+      <rect x="5" y="7" width="1" height="1" fill="#111"/>
+      <rect x="10" y="7" width="1" height="1" fill="#111"/>
+      <rect x="4" y="11" width="8" height="2" fill="#dc2626"/>
+      <rect x="5" y="13" width="2" height="2" fill="#991b1b"/>
+      <rect x="10" y="13" width="2" height="2" fill="#991b1b"/>
+    </svg>
+    <div class="bubble" aria-live="polite" aria-atomic="true">
+      <strong>IKO dice:</strong>
+      <p id="ikoMessage">Analizo patrones localmente. Mis puntuaciones son heurísticas: no verifican identidades ni garantizan que un recurso sea seguro.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Privacidad y búsquedas externas</h2>
+    <p class="small">
+      Los análisis de esta página se procesan en tu navegador. Las búsquedas de Google
+      comparten la consulta con Google. No introduzcas datos de terceros sin autorización.
+      No se realizan búsquedas automáticas ni se identifica a personas.
+    </p>
+    <label class="consent" for="authorized">
+      <input id="authorized" type="checkbox">
+      <span>Confirmo que tengo autorización para enviar a Google la consulta que he escrito o seleccionado.</span>
+    </label>
+    <p id="externalStatus" class="result small" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>URL o dominio</h2>
+    <label for="urlInput">Dirección para análisis local:</label>
+    <input id="urlInput" type="url" inputmode="url" placeholder="https://ejemplo.com">
+
+    <div class="actions">
+      <button id="analyzeUrl" type="button">Analizar localmente</button>
+      <button id="googleUrl" class="secondary" type="button">Buscar reputación en Google</button>
+      <button id="googleTools" class="secondary" type="button">Buscar herramientas OSINT</button>
+    </div>
+    <p id="urlResult" class="result" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>Red social</h2>
+    <label for="socialInput">Enlace de Instagram, TikTok o Facebook:</label>
+    <input id="socialInput" type="url" inputmode="url" placeholder="https://www.instagram.com/">
+
+    <div class="actions">
+      <button id="checkSocial" type="button">Validar dominio</button>
+      <button id="openSocial" class="secondary" type="button">Abrir enlace</button>
+    </div>
+    <p id="socialResult" class="result" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>Correo y teléfono</h2>
+
+    <label for="emailInput">Correo:</label>
+    <input id="emailInput" type="email" autocomplete="email" placeholder="tu-correo@ejemplo.com">
+    <div class="actions">
+      <button id="checkEmail" type="button">Validar formato</button>
+      <button id="googleEmail" class="secondary" type="button">Buscar mi correo en Google</button>
+    </div>
+
+    <label for="phoneInput">Teléfono internacional:</label>
+    <input id="phoneInput" type="tel" autocomplete="tel" inputmode="tel" placeholder="+34 612 345 678">
+    <div class="actions">
+      <button id="checkPhone" type="button">Validar formato</button>
+      <button id="googlePhone" class="secondary" type="button">Buscar mi número en Google</button>
+    </div>
+    <p id="contactResult" class="result" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>Foto</h2>
+    <label for="photoInput">Vista previa local:</label>
+    <input id="photoInput" type="file" accept="image/*">
+    <p class="small">
+      No hay reconocimiento facial ni análisis de identidad. Lens es externo y
+      solo recibe la imagen si tú la seleccionas allí.
+    </p>
+    <button id="lensButton" class="secondary" type="button" disabled>Abrir Google Lens</button>
+    <img id="photoPreview" class="preview hidden" alt="Vista previa local de la imagen">
+    <p id="photoResult" class="result" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>Archivo y SHA-256</h2>
+    <label for="fileInput">Selecciona un archivo local:</label>
+    <input id="fileInput" type="file">
+    <p class="small">El archivo no se envía ni ejecuta. Límite: 100 MB.</p>
+    <button id="hashButton" type="button">Calcular SHA-256</button>
+    <p id="fileResult" class="result" aria-live="polite"></p>
+  </section>
+
+  <section class="card">
+    <h2>Analizar texto localmente</h2>
+    <label for="textInput">Texto que tienes autorización para revisar:</label>
+    <textarea id="textInput" spellcheck="true" placeholder="Pega aquí el texto"></textarea>
+    <div class="actions">
+      <button id="analyzeText" type="button">Analizar texto</button>
+      <button id="clearText" class="secondary" type="button">Limpiar</button>
+    </div>
+    <div id="reportArea" class="hidden">
+      <h3>Riesgo heurístico</h3>
+      <div class="meter" aria-label="Puntuación de riesgo de 0 a 100">
+        <span id="meterValue"></span>
+      </div>
+      <p id="textResult" class="result" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Informes e historial</h2>
+    <p class="small">
+      El historial guarda solamente fecha, tipo, puntuación y resumen; no guarda
+      el texto original. Los informes pueden incluir el dato analizado si marcas
+      la casilla siguiente. Los archivos exportados podrían contener información sensible.
+    </p>
+
+    <label class="consent" for="includeRaw">
+      <input id="includeRaw" type="checkbox">
+      <span>Incluir el dato exacto analizado en el informe descargado.</span>
+    </label>
+
+    <div class="actions">
+      <button id="exportTxt" type="button">Exportar TXT</button>
+      <button id="exportJson" type="button">Exportar JSON</button>
+      <button id="clearHistory" class="secondary" type="button">Borrar historial</button>
+    </div>
+    <p id="reportStatus" class="result" aria-live="polite"></p>
+    <div id="history"></div>
+  </section>
+
+  <section class="card">
+    <h2>Plan básico de respuesta</h2>
+    <ol>
+      <li>Documenta el contenido sin difundir datos adicionales.</li>
+      <li>Reporta el contenido a la plataforma y conserva enlaces y fechas.</li>
+      <li>Cambia contraseñas desde una conexión segura y activa 2FA.</li>
+      <li>Revisa sesiones abiertas y cierra las que no reconozcas.</li>
+      <li>Si existe riesgo inmediato, contacta con las autoridades locales.</li>
+    </ol>
+  </section>
+
+  <p class="small">
+    IKO no es un servicio de reputación ni una herramienta forense. Un resultado bajo
+    significa únicamente que estas reglas no encontraron patrones conocidos.
+  </p>
+</main>
+
+<script>
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const HISTORY_KEY = "nestor_iko_history_v2";
+let latestReport = null;
+let photoObjectUrl = null;
+
+function iko(message) {
+  $("ikoMessage").textContent = message;
+}
+
+function normalizeUrl(value) {
+  const input = value.trim();
+  if (!input) throw new Error("Introduce una URL o dominio.");
+
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(input)
+    ? input
+    : "https://" + input;
+
+  const url = new URL(candidate);
+
+  if (!["http:", "https:"].includes(url.protocol)) {
+    throw new Error("Solo se aceptan URL HTTP o HTTPS.");
+  }
+
+  if (url.username || url.password) {
+    throw new Error("Por seguridad, no se aceptan URL con usuario o contraseña.");
+  }
+
+  return url;
+}
+
+function requireConsent() {
+  if (!$("authorized").checked) {
+    $("externalStatus").textContent = "Marca primero la casilla de autorización.";
+    iko("Antes de abrir Google, confirma que tienes autorización para compartir la consulta.");
+    return false;
+  }
+  return true;
+}
+
+function openExternal(url, description) {
+  if (!requireConsent()) return;
+
+  if (!confirm(
+    `Se abrirá un servicio externo.\n\nConsulta: ${description}\n\n` +
+    "El proveedor puede registrar esta consulta. ¿Continuar?"
+  )) return;
+
+  const popup = window.open(url, "_blank");
+  if (!popup) {
+    $("externalStatus").textContent =
+      "El navegador bloqueó la pestaña. Permite ventanas emergentes para este sitio.";
+    iko("El navegador bloqueó la ventana externa. Permite ventanas emergentes e inténtalo otra vez.");
+    return;
+  }
+
+  try { popup.opener = null; } catch {}
+  $("externalStatus").textContent = "Consulta externa abierta. El proveedor puede registrar lo enviado.";
+  iko("Abrí el servicio externo. Recuerda que Google recibirá la consulta.");
+}
+
+function googleSearch(query, description) {
+  openExternal(
+    "https://www.google.com/search?q=" + encodeURIComponent(query),
+    description
+  );
+}
+
+function scoreReport({ type, score, confidence, summary, signals, recommendations, rawValue }) {
+  const report = {
+    version: 1,
+    createdAt: new Date().toISOString(),
+    type,
+    riskScore: Math.max(0, Math.min(100, Math.round(score))),
+    confidence,
+    summary,
+    signals,
+    recommendations,
+    rawValue: rawValue || ""
+  };
+
+  latestReport = report;
+  saveHistory(report);
+  iko(
+    `Análisis: ${summary}\nRiesgo heurístico: ${report.riskScore}/100. ` +
+    `Confianza de las reglas: ${confidence}.\n${recommendations.join(" ")}`
+  );
+  return report;
+}
+
+function loadHistory() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(report) {
+  const history = loadHistory();
+  history.unshift({
+    createdAt: report.createdAt,
+    type: report.type,
+    riskScore: report.riskScore,
+    confidence: report.confidence,
+    summary: report.summary
+  });
+
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON(item.createdAt).toLocaleString("es")} · ${item.type} · ${item.riskScore}/100`;
+
+    const description = document.createElement("p");
+    description.textContent =
+      `${item.summary} Confianza heurística: ${item.confidence}.`;
+
+    entry.append(heading, description);
+    box.appendChild(entry);
+  }
+}
+
+function displayReport(report) {
+  $("reportArea").classList.remove("hidden");
+  $("meterValue").style.width = report.riskScore + "%";
+  $("meterValue").style.background =
+    report.riskScore >= 70 ? "#a51d35" :
+    report.riskScore >= 35 ? "#865500" : "#17643b";
+
+  const signalText = report.signals.length
+    ? "\n\nSeñales:\n- " + report.signals.join("\n- ")
+    : "\n\nNo se encontraron señales en las reglas aplicadas.";
+
+  const recommendationText = report.recommendations.length
+    ? "\n\nRecomendaciones:\n- " + report.recommendations.join("\n- ")
+    : "";
+
+  $("textResult").textContent =
+    `Tipo: ${report.type}\nResumen: ${report.summary}\n` +
+    `Riesgo heurístico: ${report.riskScore}/100\n` +
+    `Confianza de las reglas: ${report.confidence}` +
+    signalText + recommendationText +
+    "\n\nLa puntuación no es una probabilidad real de actividad maliciosa.";
+}
+
+function riskForUrl(url) {
+  const signals = [];
+  let score = 0;
+  const host = url.hostname.toLowerCase();
+  const full = url.href.toLowerCase();
+
+  if (url.protocol === "http:") {
+    signals.push("La URL usa HTTP, no HTTPS.");
+    score += 15;
+  }
+
+  if (host.startsWith("xn--") || host.includes(".xn--")) {
+    signals.push("El dominio contiene una etiqueta punycode; revisa posibles imitaciones.");
+    score += 20;
+  }
+
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
+    signals.push("La dirección usa una IP directa en vez de un dominio convencional.");
+    score += 15;
+  }
+
+  if (["bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly"].includes(host)) {
+    signals.push("La URL usa un acortador; el destino final no es visible.");
+    score += 15;
+  }
+
+  if (url.port && !["80", "443"].includes(url.port)) {
+    signals.push("La URL usa un puerto no habitual.");
+    score += 10;
+  }
+
+  if (/@/.test(url.pathname + url.search)) {
+    signals.push("La ruta o los parámetros contienen @; verifica cuidadosamente la dirección.");
+    score += 10;
+  }
+
+  if (/(login|verify|password|wallet|urgent|gift|claim|signin)/i.test(full)) {
+    signals.push("Aparecen términos comunes en señuelos de phishing; no son prueba por sí solos.");
+    score += 15;
+  }
+
+  return { score: Math.min(score, 100), signals };
+}
+
+$("analyzeUrl").addEventListener("click", () => {
+  try {
+    const url = normalizeUrl($("urlInput").value);
+    const analysis = riskForUrl(url);
+    const summary = analysis.signals.length
+      ? "Se encontraron indicadores que conviene revisar; no confirman que el sitio sea malicioso."
+      : "Las reglas locales no detectaron patrones conocidos; esto no demuestra que el sitio sea seguro.";
+
+    const report = scoreReport({
+      type: "URL/dominio",
+      score: analysis.score,
+      confidence: analysis.signals.length ? "baja a media" : "baja",
+      summary,
+      signals: analysis.signals,
+      recommendations: [
+        "Comprueba el dominio letra por letra y evita introducir credenciales desde enlaces inesperados.",
+        "Si tienes dudas, visita el servicio escribiendo su dirección conocida."
+      ],
+      rawValue: url.href
+    });
+
+    $("urlResult").textContent =
+      `Dominio: ${url.hostname}\nPuntuación heurística: ${report.riskScore}/100\n${summary}`;
+    displayReport(report);
+  } catch (error) {
+    $("urlResult").textContent = error.message;
+    iko(error.message);
+  }
+});
+
+$("googleUrl").addEventListener("click", () => {
+  try {
+    const url = normalizeUrl($("urlInput").value);
+    googleSearch(`"${url.hostname}" phishing OR malware OR scam`, url.hostname);
+  } catch (error) {
+    $("urlResult").textContent = error.message;
+  }
+});
+
+$("googleTools").addEventListener("click", () => {
+  googleSearch(
+    "OSINT tools official documentation domain reputation URL malware analysis",
+    "búsqueda de herramientas OSINT y documentación de seguridad"
+  );
+});
+
+const socialDomains = new Set([
+  "instagram.com", "www.instagram.com", "m.instagram.com",
+  "tiktok.com", "www.tiktok.com", "vm.tiktok.com",
+  "facebook.com", "www.facebook.com", "m.facebook.com",
+  "fb.com", "www.fb.com"
+]);
+
+function getSocialUrl() {
+  const url = normalizeUrl($("socialInput").value);
+  if (!socialDomains.has(url.hostname.toLowerCase()) || url.protocol !== "https:") {
+    throw new Error("Introduce un enlace HTTPS de Instagram, TikTok o Facebook.");
+  }
+  return url;
+}
+
+$("checkSocial").addEventListener("click", () => {
+  try {
+    const url = getSocialUrl();
+    $("socialResult").textContent =
+      `El dominio coincide con una plataforma admitida (${url.hostname}). No se ha verificado el perfil.`;
+
+    const report = scoreReport({
+      type: "Enlace social",
+      score: 0,
+      confidence: "baja",
+      summary: "El dominio coincide con una plataforma admitida; esto no verifica el perfil ni su contenido.",
+      signals: ["Dominio reconocido y HTTPS."],
+      recommendations: ["Comprueba el nombre del dominio y no compartas códigos de acceso."],
+      rawValue: url.href
+    });
+    displayReport(report);
+  } catch (error) {
+    $("socialResult").textContent = error.message;
+    iko(error.message);
+  }
+});
+
+$("openSocial").addEventListener("click", () => {
+  try {
+    const url = getSocialUrl();
+    openExternal(url.href, url.hostname);
+  } catch (error) {
+    $("socialResult").textContent = error.message;
+  }
+});
+
+function validEmail(value) {
+  return /^[^\s@]+@
